@@ -1,0 +1,28 @@
+# Full stack: API + its own MongoDB.
+# Mongo is NOT published on the host (avoids clashing with a local mongo on 27017).
+services:
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: user_api
+      API_KEYS: ${API_KEYS:-change-me-dev-key}
+      RUST_LOG: rust_user_api=info,tower_http=info
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
